@@ -214,7 +214,11 @@ class Packer implements LoggerAwareInterface
                 $linkedItemGroupEnforcer->beStrictAboutItemOrdering($this->beStrictAboutItemOrdering);
                 $packedBox = $linkedItemGroupEnforcer->enforceConstraint($packedBox, $this->items);
                 if ($packedBox->items->count()) {
-                    $packedBoxesIteration[] = $packedBox;
+                    if ($packedBoxesIteration === [] || $this->packedBoxSorter::class !== DefaultPackedBoxSorter::class) {
+                        $packedBoxesIteration[] = $packedBox;
+                    } elseif ($this->packedBoxSorter->compare($packedBox, $packedBoxesIteration[0]) < 0) {
+                        $packedBoxesIteration[0] = $packedBox;
+                    }
 
                     // Have we found a single box that contains everything?
                     if ($packedBox->items->count() === $this->items->count()) {
