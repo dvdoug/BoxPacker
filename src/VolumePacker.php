@@ -202,10 +202,14 @@ class VolumePacker implements LoggerAwareInterface
 
         $layers = [];
         $items = clone $this->items;
+        $packedItemList = new PackedItemList();
 
         while ($items->count() > 0) {
             $layerStartDepth = self::getCurrentPackedDepth($layers);
-            $packedItemList = $this->getPackedItemList($layers);
+            if ($this->hasConstrainedItems) {
+                // Placement callbacks can iterate and sort the list during packing.
+                $packedItemList = $this->getPackedItemList($layers);
+            }
 
             if ($packedItemList->count() > 0) {
                 $firstItemOrientation = null;
@@ -213,7 +217,8 @@ class VolumePacker implements LoggerAwareInterface
 
             // do a preliminary layer pack to get the depth used
             $preliminaryItems = clone $items;
-            $preliminaryLayer = $this->layerPacker->packLayer($preliminaryItems, clone $packedItemList, 0, 0, $layerStartDepth, $boxWidth, $boxLength, $this->box->getInnerDepth() - $layerStartDepth, 0, true, $firstItemOrientation);
+            $preliminaryPackedItems = clone $packedItemList;
+            $preliminaryLayer = $this->layerPacker->packLayer($preliminaryItems, $preliminaryPackedItems, 0, 0, $layerStartDepth, $boxWidth, $boxLength, $this->box->getInnerDepth() - $layerStartDepth, 0, true, $firstItemOrientation);
             if ($preliminaryLayer->items === []) {
                 break;
             }
@@ -222,10 +227,13 @@ class VolumePacker implements LoggerAwareInterface
             if ($preliminaryLayerDepth === $preliminaryLayer->items[0]->depth) { // preliminary === final
                 $layers[] = $preliminaryLayer;
                 $items = $preliminaryItems;
+                $packedItemList = $preliminaryPackedItems;
             } else { // redo with now-known-depth so that we can stack to that height from the first item
                 $layers[] = $this->layerPacker->packLayer($items, $packedItemList, 0, 0, $layerStartDepth, $boxWidth, $boxLength, $this->box->getInnerDepth() - $layerStartDepth, $preliminaryLayerDepth, true, $firstItemOrientation);
             }
         }
+
+        unset($packedItemList, $preliminaryPackedItems);
 
         if (!$this->singlePassMode && $layers) {
             $layers = $this->stabiliseLayers($layers);
