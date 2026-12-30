@@ -132,7 +132,8 @@ class WeightRedistributor implements LoggerAwareInterface
             }
 
             unset($overWeightBoxItems[$key]);
-            $newHeavierBoxes = $this->doVolumeRepack($overWeightBoxItems, $overWeightBox->box);
+            $reservedBox = $newLighterBoxes->top()->box;
+            $newHeavierBoxes = $this->doVolumeRepack($overWeightBoxItems, $overWeightBox->box, $reservedBox === $underWeightBox->box ? null : $reservedBox);
             if (count($newHeavierBoxes) !== 1) {
                 assert(true, 'Could not pack n-1 items into box, even though n were previously in it');
                 continue;
@@ -155,7 +156,7 @@ class WeightRedistributor implements LoggerAwareInterface
      * Do a volume repack of a set of items.
      * @param iterable<Item> $items
      */
-    private function doVolumeRepack(iterable $items, Box $currentBox): PackedBoxList
+    private function doVolumeRepack(iterable $items, Box $currentBox, ?Box $reservedBox = null): PackedBoxList
     {
         $packer = new Packer();
         $packer->throwOnUnpackableItem(false);
@@ -164,9 +165,15 @@ class WeightRedistributor implements LoggerAwareInterface
         }
         $packer->setBoxes($this->boxes); // use the full set of boxes to allow smaller/larger for full efficiency
         foreach ($this->boxes as $box) {
-            $packer->setBoxQuantity($box, $this->boxQuantitiesAvailable[$box]);
+            $quantity = $this->boxQuantitiesAvailable[$box];
+            if ($box === $currentBox) {
+                ++$quantity;
+            }
+            if ($box === $reservedBox) {
+                --$quantity;
+            }
+            $packer->setBoxQuantity($box, $quantity);
         }
-        $packer->setBoxQuantity($currentBox, $this->boxQuantitiesAvailable[$currentBox] + 1);
         $packer->setItems($items);
 
         $packedBoxes = $packer->doBasicPacking(true);

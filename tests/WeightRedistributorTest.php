@@ -100,4 +100,20 @@ class WeightRedistributorTest extends TestCase
             'No items should be lost during weight redistribution'
         );
     }
+
+    public function testRedistributionCannotUseTheLastAvailableBoxTwice(): void
+    {
+        $packer = new Packer();
+        foreach ([1, 2, 3] as $width) {
+            $packer->addBox(new LimitedSupplyTestBox("Box $width", $width, 1, 1, 0, $width, 1, 1, 10, 1));
+        }
+        $packer->addItem(new TestItem('Cube', 1, 1, 1, 1, Rotation::Never), 4);
+
+        $boxes = iterator_to_array($packer->pack(), false);
+
+        self::assertCount(2, $boxes);
+        self::assertCount(2, $boxes[0]->items);
+        self::assertCount(2, $boxes[1]->items);
+        self::assertNotSame($boxes[0]->box, $boxes[1]->box);
+    }
 }
