@@ -243,6 +243,10 @@ class VolumePacker implements LoggerAwareInterface
      */
     private function fillVoids(array $layers, ItemList &$items, int $boxWidth, int $boxLength): array
     {
+        if ($items->count() === 0) {
+            return $layers;
+        }
+
         $voidFinder = new VoidFinder();
         $packedItemList = $this->getPackedItemList($layers);
         $voids = $voidFinder->find($boxWidth, $boxLength, $this->box->getInnerDepth(), $packedItemList);
