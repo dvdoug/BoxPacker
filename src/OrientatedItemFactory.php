@@ -237,7 +237,7 @@ class OrientatedItemFactory implements LoggerAwareInterface
             '|' .
             $this->box->getInnerDepth();
 
-        if (isset(static::$emptyBoxStableItemOrientationCache[$cacheKey])) {
+        if (!$item instanceof ConstrainedPlacementItem && isset(static::$emptyBoxStableItemOrientationCache[$cacheKey])) {
             return static::$emptyBoxStableItemOrientationCache[$cacheKey];
         }
 
@@ -257,9 +257,12 @@ class OrientatedItemFactory implements LoggerAwareInterface
             $orientations,
             static fn (OrientatedItem $orientation) => $orientation->isStable()
         );
-        static::$emptyBoxStableItemOrientationCache[$cacheKey] = count($stableOrientations) > 0;
+        $hasStableOrientation = count($stableOrientations) > 0;
+        if (!$item instanceof ConstrainedPlacementItem) {
+            static::$emptyBoxStableItemOrientationCache[$cacheKey] = $hasStableOrientation;
+        }
 
-        return static::$emptyBoxStableItemOrientationCache[$cacheKey];
+        return $hasStableOrientation;
     }
 
     /**
