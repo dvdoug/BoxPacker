@@ -1430,6 +1430,24 @@ class PackerTest extends TestCase
         self::assertCount(1, $permutations);
     }
 
+    public function testAlternativePermutationsCannotConsumeTheSameQuantityTwice(): void
+    {
+        $packer = new Packer();
+        $packer->throwOnUnpackableItem(false);
+        $packer->addBox(new LimitedSupplyTestBox('A', 10, 10, 10, 0, 10, 10, 10, 100, 1));
+        $packer->addBox(new LimitedSupplyTestBox('B', 10, 10, 10, 0, 10, 10, 10, 100, 1));
+        $item = new TestItem('Cube', 10, 10, 10, 1, Rotation::Never);
+        $packer->addItem($item, 3);
+
+        $permutations = $packer->packAllPermutations();
+
+        self::assertCount(2, $permutations);
+        foreach ($permutations as $permutation) {
+            self::assertCount(2, $permutation);
+        }
+        self::assertSame([$item], iterator_to_array($packer->getUnpackedItems(), false));
+    }
+
     public function testAllPermutationsTooLargeItemsHandledWhenNotThrowing(): void
     {
         $packer = new Packer();
