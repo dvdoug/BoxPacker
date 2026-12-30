@@ -712,4 +712,19 @@ class VolumePackerTest extends TestCase
         self::assertSame(4, $best->items->count());
         self::assertSame(100.0, $best->getVolumeUtilisation());
     }
+
+    public function testFirstItemConstraintUsesTheActualBoxOrientation(): void
+    {
+        $box = new TestBox('Box', 100, 200, 20, 0, 100, 200, 20, 100);
+        $item = new class('Item', 200, 100, 20, 10, Rotation::KeepFlat) extends TestItem implements ConstrainedPlacementItem {
+            public function canBePacked(PackedBox $packedBox, int $proposedX, int $proposedY, int $proposedZ, int $width, int $length, int $depth): bool
+            {
+                return $width === 200;
+            }
+        };
+
+        $packed = (new VolumePacker($box, ItemList::fromArray([$item])))->pack();
+
+        self::assertCount(0, $packed->items);
+    }
 }
