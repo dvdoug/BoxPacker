@@ -81,6 +81,10 @@ class LayerPacker implements LoggerAwareInterface
 
             // skip items that will never fit e.g. too heavy
             if ($itemToPack->getWeight() > $boxWeightCapacity - $packedItemList->getWeight()) {
+                if ($items->count() === 0 && $skippedItems) {
+                    $items->requeue($skippedItems);
+                    $skippedItems = [];
+                }
                 continue;
             }
 
