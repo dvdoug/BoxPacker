@@ -82,7 +82,7 @@ class ItemList implements Countable, IteratorAggregate
         for ($i = 0; $i < $qty; ++$i) {
             $this->list[] = $item;
         }
-        $this->isSorted = false;
+        $this->isSorted = count($this->list) === $qty; // A single batch contains only copies of the same item.
 
         if (isset($this->hasConstrainedItems)) { // normally lazy evaluated, override if that's already been done
             $this->hasConstrainedItems = $this->hasConstrainedItems || $item instanceof ConstrainedPlacementItem;
