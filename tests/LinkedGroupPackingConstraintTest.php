@@ -18,6 +18,23 @@ use function in_array;
 
 class LinkedGroupPackingConstraintTest extends TestCase
 {
+    public function testExcludingAnIncompleteGroupPreservesStrictItemOrder(): void
+    {
+        $part = new LinkedTestItem('Part', 10, 10, 10, 1, Rotation::Never, 'kit');
+        $first = new TestItem('First', 22, 10, 10, 1, Rotation::Never);
+        $larger = new TestItem('Larger', 24, 10, 10, 1, Rotation::Never);
+        $items = ItemList::fromArray([$part, $part, $part, $first, $larger], true);
+        $box = new TestBox('Box', 25, 10, 10, 0, 25, 10, 10, 100);
+        $packer = new VolumePacker($box, $items);
+        $packer->beStrictAboutItemOrdering(true);
+        $enforcer = new LinkedItemGroupEnforcer();
+        $enforcer->beStrictAboutItemOrdering(true);
+
+        $packed = $enforcer->enforceConstraint($packer->pack(), $items);
+
+        self::assertSame([$first], $packed->items->asItemArray());
+    }
+
     /**
      * When $remainingItems contains no LinkedItem instances, hasLinkedItems() returns false
      * and the candidate must be returned unchanged via the early-return path (no loop entered).
