@@ -116,6 +116,7 @@ class VolumePacker implements LoggerAwareInterface
 
             $specialFirstItemOrientations = [null];
             if (!$this->singlePassMode) {
+                $orientatedItemFactory->setBoxIsRotated($boxWidth !== $this->box->getInnerWidth());
                 $specialFirstItemOrientations = $orientatedItemFactory->getPossibleOrientations($this->items->top(), null, $boxWidth, $boxLength, $this->box->getInnerDepth(), 0, 0, 0, new PackedItemList()) ?: [null];
             }
 
