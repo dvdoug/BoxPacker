@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace DVDoug\BoxPacker;
 
+use DVDoug\BoxPacker\Test\ConstrainedPlacementByCountTestItem;
 use DVDoug\BoxPacker\Test\TestItem;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -144,5 +145,42 @@ class ItemListTest extends TestCase
 
         self::assertEquals($item1, $itemList->extract());
         self::assertCount(0, $itemList);
+    }
+
+    public function testRemovingItemsUpdatesCachedPlacementConstraints(): void
+    {
+        $fixed = new ConstrainedPlacementByCountTestItem('Fixed', 2, 2, 2, 1, Rotation::Never);
+        $other = new TestItem('Other', 1, 1, 1, 1, Rotation::BestFit);
+        $items = ItemList::fromArray([$fixed, $other]);
+
+        self::assertTrue($items->hasConstrainedItems());
+        self::assertTrue($items->hasNoRotationItems());
+
+        $remaining = clone $items;
+        $remaining->remove($fixed);
+        self::assertFalse($remaining->hasConstrainedItems());
+        self::assertFalse($remaining->hasNoRotationItems());
+
+        $packed = new PackedItemList();
+        $packed->insert(new PackedItem($fixed, 0, 0, 0, 2, 2, 2));
+        $items->removePackedItems($packed);
+        self::assertFalse($items->hasConstrainedItems());
+        self::assertFalse($items->hasNoRotationItems());
+    }
+
+    public function testExtractingAndRequeuingAnItemUpdatesPlacementConstraints(): void
+    {
+        $fixed = new ConstrainedPlacementByCountTestItem('Fixed', 1, 1, 1, 1, Rotation::Never);
+        $items = ItemList::fromArray([$fixed]);
+        self::assertTrue($items->hasConstrainedItems());
+        self::assertTrue($items->hasNoRotationItems());
+
+        $item = $items->extract();
+        self::assertFalse($items->hasConstrainedItems());
+        self::assertFalse($items->hasNoRotationItems());
+
+        $items->requeue([$item]);
+        self::assertTrue($items->hasConstrainedItems());
+        self::assertTrue($items->hasNoRotationItems());
     }
 }
