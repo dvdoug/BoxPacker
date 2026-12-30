@@ -32,6 +32,12 @@ class LayerStabiliser
         $currentZ = 0;
         foreach ($packedLayers as $oldZLayer) {
             $oldZStart = $oldZLayer->startZ;
+            if ($currentZ === $oldZStart) {
+                $stabilisedLayers[] = $oldZLayer;
+                $currentZ += $oldZLayer->depth;
+                continue;
+            }
+
             $newZLayer = new PackedLayer();
             foreach ($oldZLayer->items as $oldZItem) {
                 $newZ = $oldZItem->z - $oldZStart + $currentZ;
