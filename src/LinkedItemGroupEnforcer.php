@@ -97,15 +97,15 @@ class LinkedItemGroupEnforcer
      */
     private function buildEligibleItems(ItemList $items, array $excludedGroups): ItemList
     {
-        $eligible = new ItemList();
+        $eligible = [];
         foreach ($items as $item) {
             if ($item instanceof LinkedItem && isset($excludedGroups[$item->getLinkedItemGroup()])) {
                 continue;
             }
-            $eligible->insert($item);
+            $eligible[] = $item;
         }
 
-        return $eligible;
+        return ItemList::fromArray($eligible, true);
     }
 
     /**
