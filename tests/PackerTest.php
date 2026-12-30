@@ -1395,6 +1395,25 @@ class PackerTest extends TestCase
         self::assertCount(7, $permutations);
     }
 
+    public function testAllPermutationsSkipsBranchesThatRunOutOfBoxes(): void
+    {
+        $light = new LimitedSupplyTestBox('Light', 100, 100, 100, 0, 100, 100, 100, 100, 1);
+        $heavy = new LimitedSupplyTestBox('Heavy', 120, 100, 100, 0, 120, 100, 100, 1000, 1);
+
+        foreach ([[$light, $heavy], [$heavy, $light]] as $boxes) {
+            $packer = new Packer();
+            $packer->setBoxes(BoxList::fromArray($boxes, true));
+            $packer->addItem(new TestItem('Large', 100, 100, 100, 10, Rotation::Never));
+            $packer->addItem(new TestItem('Heavy', 90, 90, 90, 200, Rotation::Never));
+
+            $permutations = $packer->packAllPermutations();
+
+            self::assertCount(1, $permutations);
+            self::assertCount(2, $permutations[0]);
+            self::assertCount(0, $packer->getUnpackedItems());
+        }
+    }
+
     /**
      * Test that limited supply boxes are handled correctly.
      */
