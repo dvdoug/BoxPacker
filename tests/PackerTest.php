@@ -45,6 +45,27 @@ class PackerTest extends TestCase
         $packer->pack();
     }
 
+    public function testSkippedFixedItemDoesNotHideAnItemThatFits(): void
+    {
+        $rotatable = new TestItem('Rotatable', 60, 100, 30, 20, Rotation::KeepFlat);
+        $fixed = new TestItem('Fixed', 100, 60, 30, 20, Rotation::Never);
+
+        foreach ([$rotatable, $fixed] as $fittingItem) {
+            $packer = new Packer();
+            $packer->throwOnUnpackableItem(false);
+            $packer->addBox(new TestBox('Box', 100, 60, 30, 0, 100, 60, 30, 100));
+            $packer->addItem(new TestItem('Fixed A', 60, 100, 30, 30, Rotation::Never));
+            $packer->addItem($fittingItem);
+            $packer->addItem(new TestItem('Fixed B', 60, 100, 30, 10, Rotation::Never));
+
+            $boxes = $packer->pack();
+
+            self::assertCount(1, $boxes);
+            self::assertSame([$fittingItem], $boxes->top()->items->asItemArray());
+            self::assertCount(2, $packer->getUnpackedItems());
+        }
+    }
+
     public function testPackWithoutBox(): void
     {
         $this->expectException(NoBoxesAvailableException::class);

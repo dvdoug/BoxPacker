@@ -125,8 +125,8 @@ class LayerPacker implements LoggerAwareInterface
             if (!$this->beStrictAboutItemOrdering && $items->count() > 0) { // skip for now, move on to the next item
                 $this->logger?->debug("doesn't fit, skipping for now");
                 $skippedItems[] = $itemToPack;
-                // abandon here if next item is the same, no point trying to keep going. Last time is not skipped, need that to trigger appropriate reset logic
-                while ($items->count() > 1 && self::isSameDimensions($itemToPack, $items->top())) {
+                // Leave the last item to trigger the row or layer reset.
+                while ($items->count() > 1 && self::haveSamePlacementOptions($itemToPack, $items->top())) {
                     $skippedItems[] = $items->extract();
                 }
                 continue;
@@ -156,15 +156,24 @@ class LayerPacker implements LoggerAwareInterface
     }
 
     /**
-     * Compare two items to see if they have same dimensions.
+     * A failed placement only rules out items with the same placement options.
      */
-    private static function isSameDimensions(Item $itemA, Item $itemB): bool
+    private static function haveSamePlacementOptions(Item $itemA, Item $itemB): bool
     {
         if ($itemA === $itemB) {
             return true;
         }
+
+        if ($itemA instanceof ConstrainedPlacementItem || $itemB instanceof ConstrainedPlacementItem || $itemA->getAllowedRotation() !== $itemB->getAllowedRotation()) {
+            return false;
+        }
+
         $itemADimensions = [$itemA->getWidth(), $itemA->getLength(), $itemA->getDepth()];
         $itemBDimensions = [$itemB->getWidth(), $itemB->getLength(), $itemB->getDepth()];
+        if ($itemA->getAllowedRotation() !== Rotation::BestFit) {
+            return $itemADimensions === $itemBDimensions;
+        }
+
         sort($itemADimensions);
         sort($itemBDimensions);
 
