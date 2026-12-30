@@ -385,4 +385,21 @@ class LinkedGroupPackingConstraintTest extends TestCase
         // groups (A and C) are stripped, and it was proven to fit in the original candidate.
         self::assertContains($regular, $packedItemObjects, 'Regular item from original candidate must remain packed');
     }
+
+    public function testNumericGroupIdentifiersWithLeadingZerosRemainDistinct(): void
+    {
+        $packer = new Packer();
+        $packer->addBox(new TestBox('Box', 20, 10, 10, 0, 20, 10, 10, 100));
+        foreach (['1', '01', '1', '01'] as $group) {
+            $packer->addItem(new LinkedTestItem('Item', 10, 10, 10, 10, Rotation::Never, $group));
+        }
+
+        $boxes = $packer->pack();
+
+        self::assertCount(2, $boxes);
+        foreach ($boxes as $box) {
+            self::assertCount(2, $box->items);
+            self::assertCount(1, $box->items->getLinkedGroupCounts());
+        }
+    }
 }
