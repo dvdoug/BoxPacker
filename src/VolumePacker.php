@@ -13,7 +13,6 @@ use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerInterface;
 
 use function assert;
-use function reset;
 use function sort;
 use function usort;
 
@@ -104,7 +103,7 @@ class VolumePacker implements LoggerAwareInterface
         // The orientation of the first item can have an outsized effect on the rest of the placement, so special-case
         // that and try everything
 
-        $boxPermutations = [];
+        $best = null;
         foreach ($rotationsToTest as $rotation) {
             if ($rotation) {
                 $boxWidth = $this->box->getInnerLength();
@@ -125,13 +124,14 @@ class VolumePacker implements LoggerAwareInterface
                     return $this->finished($boxPermutation);
                 }
 
-                $boxPermutations[] = $boxPermutation;
+                if ($best === null || $boxPermutation->getVolumeUtilisation() > $best->getVolumeUtilisation()) {
+                    $best = $boxPermutation;
+                }
+                unset($boxPermutation);
             }
         }
 
-        usort($boxPermutations, static fn (PackedBox $a, PackedBox $b) => $b->getVolumeUtilisation() <=> $a->getVolumeUtilisation());
-
-        return $this->finished(reset($boxPermutations));
+        return $this->finished($best);
     }
 
     /**
