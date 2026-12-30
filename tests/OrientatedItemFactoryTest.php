@@ -85,4 +85,28 @@ class OrientatedItemFactoryTest extends TestCase
         self::assertEquals(2, $orientations[0]->length);
         self::assertEquals(3, $orientations[0]->depth);
     }
+
+    public function testPreviousOrientationCannotRotateAFixedItem(): void
+    {
+        $factory = new OrientatedItemFactory(new TestBox('Box', 100, 100, 100, 0, 100, 100, 100, 1000));
+        $previous = new OrientatedItem(new TestItem('First', 100, 60, 30, 10, Rotation::BestFit), 100, 60, 30);
+
+        $fixed = new TestItem('Fixed', 60, 100, 30, 10, Rotation::Never);
+        $orientations = $factory->getPossibleOrientations($fixed, $previous, 100, 100, 100, 0, 0, 0, new PackedItemList());
+        self::assertCount(1, $orientations);
+        self::assertSame(60, $orientations[0]->width);
+        self::assertSame(100, $orientations[0]->length);
+    }
+
+    public function testPreviousOrientationMustKeepFlatItemsUpright(): void
+    {
+        $factory = new OrientatedItemFactory(new TestBox('Box', 100, 100, 100, 0, 100, 100, 100, 1000));
+        $previous = new OrientatedItem(new TestItem('First', 100, 60, 30, 10, Rotation::BestFit), 100, 60, 30);
+
+        $flat = new TestItem('Flat', 60, 30, 100, 10, Rotation::KeepFlat);
+        $orientations = $factory->getPossibleOrientations($flat, $previous, 100, 100, 100, 0, 0, 0, new PackedItemList());
+        self::assertCount(2, $orientations);
+        self::assertSame(100, $orientations[0]->depth);
+        self::assertSame(100, $orientations[1]->depth);
+    }
 }

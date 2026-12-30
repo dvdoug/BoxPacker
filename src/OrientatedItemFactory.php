@@ -301,19 +301,19 @@ class OrientatedItemFactory implements LoggerAwareInterface
      */
     private function generatePermutations(Item $item, ?OrientatedItem $prevItem): array
     {
-        // Special case items that are the same as what we just packed - keep orientation
-        if ($prevItem !== null && $prevItem->isSameDimensions($item)) {
+        $rotation = $item->getAllowedRotation();
+        if ($rotation === Rotation::Never) {
+            return [[$item->getWidth(), $item->getLength(), $item->getDepth()]];
+        }
+
+        // Reuse the previous orientation only if the next item allows it.
+        if ($prevItem !== null && $prevItem->isSameDimensions($item) && ($rotation === Rotation::BestFit || $prevItem->depth === $item->getDepth())) {
             return [[$prevItem->width, $prevItem->length, $prevItem->depth]];
         }
 
         $w = $item->getWidth();
         $l = $item->getLength();
         $d = $item->getDepth();
-        $rotation = $item->getAllowedRotation();
-
-        if ($rotation === Rotation::Never) {
-            return [[$w, $l, $d]];
-        }
 
         if ($rotation === Rotation::KeepFlat) {
             return $w === $l
