@@ -303,7 +303,10 @@ class Packer implements LoggerAwareInterface
                     $wipPermutations[] = ['permutation' => $newPermutation, 'itemsLeft' => $itemsRemainingOnPermutation];
                 }
             } elseif ($this->throwOnUnpackableItem) {
-                throw new NoBoxesAvailableException("No boxes could be found for item '{$wipPermutation['itemsLeft']->top()->getDescription()}'", $wipPermutation['itemsLeft']);
+                // Other choices may still yield a complete packing.
+                if ($wipPermutations === [] && $completedPermutations === []) {
+                    throw new NoBoxesAvailableException("No boxes could be found for item '{$wipPermutation['itemsLeft']->top()->getDescription()}'", $wipPermutation['itemsLeft']);
+                }
             } else {
                 $this->logger?->log(LogLevel::INFO, "{$this->items->count()} unpackable items found");
                 if ($wipPermutation['permutation']->count() > 0) { // don't treat initial empty permutation as completed
