@@ -314,9 +314,22 @@ class Packer implements LoggerAwareInterface
 
         $this->logger?->log(LogLevel::INFO, '[PACKING COMPLETED], ' . count($completedPermutations) . ' permutations');
 
+        // Alternative packings can use the same copies. Only remove the highest count per item.
+        $removed = new WeakMap();
         foreach ($completedPermutations as $completedPermutation) {
+            $packed = new WeakMap();
             foreach ($completedPermutation as $packedBox) {
-                $this->items->removePackedItems($packedBox->items);
+                foreach ($packedBox->items as $packedItem) {
+                    $item = $packedItem->item;
+                    $packed[$item] = ($packed[$item] ?? 0) + 1;
+                    if ($packed[$item] > ($removed[$item] ?? 0)) {
+                        $this->items->remove($item);
+                        $removed[$item] = $packed[$item];
+                    }
+                }
+            }
+            if ($this->items->count() === 0) {
+                break;
             }
         }
 
