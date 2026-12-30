@@ -112,6 +112,7 @@ class ItemList implements Countable, IteratorAggregate
         do {
             if (current($this->list) === $item) {
                 unset($this->list[key($this->list)]);
+                $this->invalidatePlacementFlags();
                 if ($item instanceof LinkedItem) {
                     $group = $item->getLinkedItemGroup();
                     if (--$this->linkedGroupCounts[$group] === 0) {
@@ -131,6 +132,7 @@ class ItemList implements Countable, IteratorAggregate
             do {
                 if (current($this->list) === $packedItem->item) {
                     unset($this->list[key($this->list)]);
+                    $this->invalidatePlacementFlags();
                     if ($packedItem->item instanceof LinkedItem) {
                         $group = $packedItem->item->getLinkedItemGroup();
                         if (--$this->linkedGroupCounts[$group] === 0) {
@@ -153,6 +155,8 @@ class ItemList implements Countable, IteratorAggregate
             usort($this->list, fn (Item $a, Item $b) => $this->sorter->compare($b, $a)); // internal sort is largest at the end
             $this->isSorted = true;
         }
+
+        $this->invalidatePlacementFlags();
 
         return array_pop($this->list);
     }
@@ -212,6 +216,7 @@ class ItemList implements Countable, IteratorAggregate
             usort($this->list, fn (Item $a, Item $b) => $this->sorter->compare($b, $a));
         }
 
+        $this->hasConstrainedItems = $this->hasNoRotationItems = null;
         $this->list = array_merge($this->list, array_reverse($skipped));
         $this->isSorted = true;
     }
@@ -305,5 +310,12 @@ class ItemList implements Countable, IteratorAggregate
     public function getLinkedGroupCounts(): array
     {
         return $this->linkedGroupCounts;
+    }
+
+    private function invalidatePlacementFlags(): void
+    {
+        if ($this->hasConstrainedItems || $this->hasNoRotationItems) {
+            $this->hasConstrainedItems = $this->hasNoRotationItems = null;
+        }
     }
 }
