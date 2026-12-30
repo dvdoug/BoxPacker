@@ -65,8 +65,7 @@ class ItemList implements Countable, IteratorAggregate
 
         foreach ($items as $item) {
             if ($item instanceof LinkedItem) {
-                $group = $item->getLinkedItemGroup();
-                $list->linkedGroupCounts[$group] = ($list->linkedGroupCounts[$group] ?? 0) + 1;
+                $list->countLinkedItem($item, 1);
             }
         }
 
@@ -75,8 +74,8 @@ class ItemList implements Countable, IteratorAggregate
 
     public function insert(Item $item, int $qty = 1): void
     {
-        if ($item instanceof LinkedItem && $item->getLinkedItemGroup() === '') {
-            throw new InvalidArgumentException("Item '{$item->getDescription()}' has an empty linked item group, which is not allowed");
+        if ($item instanceof LinkedItem) {
+            $this->countLinkedItem($item, $qty);
         }
 
         for ($i = 0; $i < $qty; ++$i) {
@@ -91,11 +90,16 @@ class ItemList implements Countable, IteratorAggregate
         if (isset($this->hasNoRotationItems)) { // normally lazy evaluated, override if that's already been done
             $this->hasNoRotationItems = $this->hasNoRotationItems || $item->getAllowedRotation() === Rotation::Never;
         }
+    }
 
-        if ($item instanceof LinkedItem) {
-            $group = $item->getLinkedItemGroup();
-            $this->linkedGroupCounts[$group] = ($this->linkedGroupCounts[$group] ?? 0) + $qty;
+    private function countLinkedItem(LinkedItem $item, int $qty): void
+    {
+        $group = $item->getLinkedItemGroup();
+        if ($group === '') {
+            throw new InvalidArgumentException("Item '{$item->getDescription()}' has an empty linked item group, which is not allowed");
         }
+
+        $this->linkedGroupCounts[$group] = ($this->linkedGroupCounts[$group] ?? 0) + $qty;
     }
 
     /**
@@ -186,8 +190,7 @@ class ItemList implements Countable, IteratorAggregate
 
         foreach ($topNList->list as $item) {
             if ($item instanceof LinkedItem) {
-                $group = $item->getLinkedItemGroup();
-                $topNList->linkedGroupCounts[$group] = ($topNList->linkedGroupCounts[$group] ?? 0) + 1;
+                $topNList->countLinkedItem($item, 1);
             }
         }
 

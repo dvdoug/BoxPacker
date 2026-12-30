@@ -177,6 +177,13 @@ class LinkedItemTest extends TestCase
         }
     }
 
+    public function testBulkCreationRejectsEmptyGroupIds(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        ItemList::fromArray([new LinkedTestItem('Item', 10, 10, 10, 10, Rotation::BestFit, '')]);
+    }
+
     /**
      * Empty group IDs are not allowed.
      */
