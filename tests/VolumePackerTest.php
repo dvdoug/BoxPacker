@@ -20,6 +20,17 @@ use function array_fill;
 
 class VolumePackerTest extends TestCase
 {
+    public function testPackEmptyItemList(): void
+    {
+        $box = new TestBox('Box', 10, 10, 10, 5, 10, 10, 10, 100);
+
+        $packedBox = (new VolumePacker($box, new ItemList()))->pack();
+
+        self::assertSame($box, $packedBox->box);
+        self::assertCount(0, $packedBox->items);
+        self::assertSame(5, $packedBox->getWeight());
+    }
+
     /**
      * From issue #79.
      */

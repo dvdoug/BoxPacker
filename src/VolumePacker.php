@@ -89,6 +89,10 @@ class VolumePacker implements LoggerAwareInterface
      */
     public function pack(): PackedBox
     {
+        if ($this->items->count() === 0) {
+            return $this->finished(new PackedBox($this->box, new PackedItemList()));
+        }
+
         $orientatedItemFactory = new OrientatedItemFactory($this->box);
         if ($this->logger !== null) {
             $orientatedItemFactory->setLogger($this->logger);
