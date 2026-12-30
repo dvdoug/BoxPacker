@@ -26,6 +26,22 @@ use const PHP_INT_MAX;
 
 class PackerTest extends TestCase
 {
+    public function testSkippedItemCanStartANewRowAfterAnOverweightItem(): void
+    {
+        $packer = new Packer();
+        $packer->throwOnUnpackableItem(false);
+        $packer->addBox(new TestBox('Box', 100, 100, 10, 0, 100, 100, 10, 100));
+        $packer->addItem(new TestItem('Half box', 100, 50, 10, 10, Rotation::Never), 2);
+        $heavy = new TestItem('Too heavy', 10, 10, 10, 200, Rotation::Never);
+        $packer->addItem($heavy);
+
+        $boxes = $packer->pack();
+
+        self::assertCount(1, $boxes);
+        self::assertCount(2, $boxes->top()->items);
+        self::assertSame([$heavy], iterator_to_array($packer->getUnpackedItems(), false));
+    }
+
     public function testPackThreeItemsOneDoesntFitInAnyBoxWhenThrowing(): void
     {
         $this->expectException(NoBoxesAvailableException::class);
