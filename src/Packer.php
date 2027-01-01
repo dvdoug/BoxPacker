@@ -54,9 +54,9 @@ class Packer implements LoggerAwareInterface
         ?LoggerInterface $logger = null,
     ) {
         $this->items = $items;
-        $this->boxes = $boxes;
         $this->packedBoxSorter = $packedBoxSorter;
         $this->boxQuantitiesAvailable = new WeakMap();
+        $this->setBoxes($boxes);
 
         $this->logger = $logger;
     }

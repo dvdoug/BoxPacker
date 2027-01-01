@@ -1536,6 +1536,20 @@ class PackerTest extends TestCase
         $packedBoxes = iterator_to_array($packer->pack(), false);
     }
 
+    public function testConstructorInitialisesBoxQuantities(): void
+    {
+        $limited = new LimitedSupplyTestBox('Limited', 10, 10, 10, 0, 10, 10, 10, 100, 1);
+        $regular = new TestBox('Regular', 12, 12, 12, 0, 12, 12, 12, 100);
+        $packer = new Packer(new ItemList(), BoxList::fromArray([$limited, $regular]));
+        $packer->addItem(new TestItem('Item', 10, 10, 10, 10, Rotation::Never), 2);
+
+        $boxes = iterator_to_array($packer->pack(), false);
+
+        self::assertCount(2, $boxes);
+        self::assertSame($limited, $boxes[0]->box);
+        self::assertSame($regular, $boxes[1]->box);
+    }
+
     public function testBoxListIsSorted(): void
     {
         $packer = new Packer();
