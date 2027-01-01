@@ -52,6 +52,25 @@ class OrientatedItemFactoryTest extends TestCase
         self::assertEquals(1, $orientations[5]->depth);
     }
 
+    public function testStabilityCacheRespectsItemSpecificPlacementConstraints(): void
+    {
+        $box = new TestBox('Box', 110, 90, 120, 0, 110, 90, 120, 100);
+        $upright = new class('Upright', 10, 10, 100, 1, Rotation::BestFit) extends TestItem implements ConstrainedPlacementItem {
+            public function canBePacked(PackedBox $packedBox, int $proposedX, int $proposedY, int $proposedZ, int $width, int $length, int $depth): bool
+            {
+                return $depth === 100;
+            }
+        };
+        $ordinary = new TestItem('Ordinary', 10, 10, 100, 1, Rotation::BestFit);
+
+        // Only the upright item has no stable alternative in the empty box.
+        foreach ([$upright, $ordinary, $upright] as $item) {
+            $factory = new OrientatedItemFactory($box);
+            $orientation = $factory->getBestOrientation($item, null, new ItemList(), 10, 90, 120, 0, 100, 0, 0, new PackedItemList(), true);
+            self::assertSame($item === $upright, $orientation !== null);
+        }
+    }
+
     public function testKeepFlat(): void
     {
         $box = new TestBox('Box', PHP_INT_MAX, PHP_INT_MAX, PHP_INT_MAX, 0, PHP_INT_MAX, PHP_INT_MAX, PHP_INT_MAX, PHP_INT_MAX);
