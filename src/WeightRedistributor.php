@@ -15,9 +15,7 @@ use Psr\Log\LogLevel;
 use WeakMap;
 
 use function array_filter;
-use function array_map;
 use function array_merge;
-use function array_sum;
 use function assert;
 use function count;
 use function iterator_to_array;
@@ -104,6 +102,9 @@ class WeightRedistributor implements LoggerAwareInterface
         $overWeightBoxItems = $overWeightBox->items->asItemArray();
         $underWeightBoxItems = $underWeightBox->items->asItemArray();
 
+        $overWeightItemsWeight = $overWeightBox->getItemWeight();
+        $underWeightItemsWeight = $underWeightBox->getItemWeight();
+
         foreach ($overWeightBoxItems as $key => $overWeightItem) {
             $this->timeoutChecker?->throwOnTimeout();
 
@@ -111,7 +112,7 @@ class WeightRedistributor implements LoggerAwareInterface
                 continue; // cannot move individual linked group members; weight balance is secondary to group integrity
             }
 
-            if (!self::wouldRepackActuallyHelp($overWeightBoxItems, $overWeightItem, $underWeightBoxItems, $targetWeight)) {
+            if (!self::wouldRepackActuallyHelp($overWeightItemsWeight, $overWeightItem, $underWeightItemsWeight, $targetWeight)) {
                 continue; // moving this item would harm more than help
             }
 
@@ -132,6 +133,8 @@ class WeightRedistributor implements LoggerAwareInterface
             }
 
             unset($overWeightBoxItems[$key]);
+            $overWeightItemsWeight -= $overWeightItem->getWeight();
+            $underWeightItemsWeight += $overWeightItem->getWeight();
             $newHeavierBoxes = $this->doVolumeRepack($overWeightBoxItems, $overWeightBox->box);
             if (count($newHeavierBoxes) !== 1) {
                 assert(true, 'Could not pack n-1 items into box, even though n were previously in it');
@@ -181,14 +184,9 @@ class WeightRedistributor implements LoggerAwareInterface
      * Not every attempted repack is actually helpful - sometimes moving an item between two otherwise identical
      * boxes, or sometimes the box used for the now lighter set of items actually weighs more when empty causing
      * an increase in total weight.
-     * @param array<Item> $overWeightBoxItems
-     * @param array<Item> $underWeightBoxItems
      */
-    private static function wouldRepackActuallyHelp(array $overWeightBoxItems, Item $overWeightItem, array $underWeightBoxItems, float $targetWeight): bool
+    private static function wouldRepackActuallyHelp(int $overWeightItemsWeight, Item $overWeightItem, int $underWeightItemsWeight, float $targetWeight): bool
     {
-        $overWeightItemsWeight = array_sum(array_map(static fn (Item $item) => $item->getWeight(), $overWeightBoxItems));
-        $underWeightItemsWeight = array_sum(array_map(static fn (Item $item) => $item->getWeight(), $underWeightBoxItems));
-
         if ($overWeightItem->getWeight() + $underWeightItemsWeight > $targetWeight) {
             return false;
         }

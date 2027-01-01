@@ -115,4 +115,52 @@ class WeightRedistributorTest extends TestCase
 
         $packer->pack();
     }
+
+    /**
+     * Several successful moves happen while balancing these three cartons, so a stale
+     * running item-weight total changes the per-box contents even if variance does not.
+     */
+    public function testWeightRedistributionAcrossThreeCartons(): void
+    {
+        $packer = new Packer();
+        $packer->addBox(new TestBox('Carton', 200, 200, 200, 10, 200, 200, 200, 100000));
+        $packer->addItem(new TestItem('Cube', 50, 50, 50, 70, Rotation::BestFit), 90);
+        $packer->addItem(new TestItem('Cube2', 50, 50, 50, 20, Rotation::BestFit), 40);
+
+        /** @var PackedBox[] $packedBoxes */
+        $packedBoxes = iterator_to_array($packer->pack(), false);
+
+        self::assertCount(3, $packedBoxes);
+        self::assertCount(60, $packedBoxes[0]->items);
+        self::assertSame(2400, $packedBoxes[0]->getItemWeight());
+        self::assertCount(35, $packedBoxes[1]->items);
+        self::assertSame(2350, $packedBoxes[1]->getItemWeight());
+        self::assertCount(35, $packedBoxes[2]->items);
+        self::assertSame(2350, $packedBoxes[2]->getItemWeight());
+    }
+
+    /**
+     * The three-carton case does not notice a missed overweight-total decrement.
+     * This order does: later help checks in the same pair depend on that update.
+     */
+    public function testWeightRedistributionUpdatesOverweightItemTotal(): void
+    {
+        $packer = new Packer();
+        $packer->addBox(new TestBox('Carton', 180, 100, 120, 4, 180, 100, 120, 100000));
+        $packer->addItem(new TestItem('Item A', 30, 30, 30, 46, Rotation::BestFit), 27);
+        $packer->addItem(new TestItem('Item B', 50, 50, 50, 45, Rotation::BestFit), 35);
+
+        /** @var PackedBox[] $packedBoxes */
+        $packedBoxes = iterator_to_array($packer->pack(), false);
+
+        self::assertCount(4, $packedBoxes);
+        self::assertCount(17, $packedBoxes[0]->items);
+        self::assertSame(772, $packedBoxes[0]->getItemWeight());
+        self::assertCount(15, $packedBoxes[1]->items);
+        self::assertSame(678, $packedBoxes[1]->getItemWeight());
+        self::assertCount(15, $packedBoxes[2]->items);
+        self::assertSame(682, $packedBoxes[2]->getItemWeight());
+        self::assertCount(15, $packedBoxes[3]->items);
+        self::assertSame(685, $packedBoxes[3]->getItemWeight());
+    }
 }
