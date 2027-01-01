@@ -9,10 +9,12 @@ declare(strict_types=1);
 
 namespace DVDoug\BoxPacker;
 
+use DVDoug\BoxPacker\Exception\TimeoutException;
 use DVDoug\BoxPacker\Test\ConstrainedPlacementNoStackingTestItem;
 use DVDoug\BoxPacker\Test\LimitedSupplyTestBox;
 use DVDoug\BoxPacker\Test\TestBox;
 use DVDoug\BoxPacker\Test\TestItem;
+use DVDoug\BoxPacker\Test\ThrowOnNthCallTimeoutChecker;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -99,5 +101,18 @@ class WeightRedistributorTest extends TestCase
             $packedItemCount + $packer->getUnpackedItems()->count(),
             'No items should be lost during weight redistribution'
         );
+    }
+
+    public function testTimeoutExceptionDuringRedistribution(): void
+    {
+        $this->expectException(TimeoutException::class);
+
+        $packer = new Packer();
+        // Basic packing of this fixture consults the checker twice; the third call is during redistribution.
+        $packer->setTimeoutChecker(new ThrowOnNthCallTimeoutChecker(1.0, 3));
+        $packer->addBox(new TestBox('Box', 1, 1, 3, 0, 1, 1, 3, 3));
+        $packer->addItem(new TestItem('Item', 1, 1, 1, 1, Rotation::BestFit), 4);
+
+        $packer->pack();
     }
 }

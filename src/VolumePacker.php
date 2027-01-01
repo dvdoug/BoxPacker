@@ -97,7 +97,7 @@ class VolumePacker implements LoggerAwareInterface
 
         // Sometimes "space available" decisions depend on orientation of the box, so try both ways
         $rotationsToTest = [false];
-        if (!$this->packAcrossWidthOnly && !$this->hasNoRotationItems) {
+        if (!$this->packAcrossWidthOnly && !$this->hasNoRotationItems && $this->box->getInnerWidth() !== $this->box->getInnerLength()) {
             $rotationsToTest[] = true;
         }
 

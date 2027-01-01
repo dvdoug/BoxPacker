@@ -17,6 +17,7 @@ use DVDoug\BoxPacker\Test\LinkedTestItem;
 use DVDoug\BoxPacker\Test\PackedBoxByReferenceSorter;
 use DVDoug\BoxPacker\Test\TestBox;
 use DVDoug\BoxPacker\Test\TestItem;
+use DVDoug\BoxPacker\Test\ThrowOnNthCallTimeoutChecker;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
@@ -1505,35 +1506,31 @@ class PackerTest extends TestCase
     {
         $this->expectException(TimeoutException::class);
         $packer = new Packer();
-        $packer->setTimeoutChecker(new DefaultTimeoutChecker(1.0));
+        // Throw on the third consultation so packing has already started; this must not depend on wall-clock speed.
+        $packer->setTimeoutChecker(new ThrowOnNthCallTimeoutChecker(1.0, 3));
+        $packer->setMaxBoxesToBalanceWeight(0);
 
-        for ($i = 0; $i < 100; ++$i) {
-            $box = new TestBox(
-                reference: 'box ' . $i,
-                outerWidth: $i * 10,
-                outerLength: $i * 10,
-                outerDepth: $i * 10,
-                emptyWeight: 1,
-                innerWidth: $i * 10,
-                innerLength: $i * 10,
-                innerDepth: $i * 10,
-                maxWeight: 10000
-            );
-            $packer->addBox($box);
-        }
-
-        $item = new TestItem(
-            description: 'item 1',
-            width: 100,
-            length: 100,
-            depth: 100,
-            weight: 100,
+        $packer->addBox(new TestBox(
+            reference: 'box',
+            outerWidth: 1,
+            outerLength: 1,
+            outerDepth: 1,
+            emptyWeight: 0,
+            innerWidth: 1,
+            innerLength: 1,
+            innerDepth: 1,
+            maxWeight: 1000
+        ));
+        $packer->addItem(new TestItem(
+            description: 'item',
+            width: 1,
+            length: 1,
+            depth: 1,
+            weight: 1,
             allowedRotation: Rotation::BestFit
-        );
-        $packer->addItem($item, 500);
+        ), 4);
 
-        /** @var PackedBox[] $packedBoxes */
-        $packedBoxes = iterator_to_array($packer->pack(), false);
+        $packer->pack();
     }
 
     public function testConstructorInitialisesBoxQuantities(): void
