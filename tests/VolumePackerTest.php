@@ -712,4 +712,27 @@ class VolumePackerTest extends TestCase
         self::assertSame(4, $best->items->count());
         self::assertSame(100.0, $best->getVolumeUtilisation());
     }
+
+    /**
+     * Volume utilisation is rounded to 1 decimal place, so 999,500 / 1,000,000
+     * reports 100.0 while 500 remains unused. packBestSubset() must keep
+     * searching: dropping the large item lets eight cubes fill the box exactly.
+     */
+    public function testPackBestSubsetKeepsSearchingWhenUtilisationRoundsToFull(): void
+    {
+        $box = new TestBox('Box', 100, 100, 100, 0, 100, 100, 100, 10000);
+        $items = new ItemList();
+        $items->insert(new TestItem('A', 100, 100, 99, 1, Rotation::Never));
+        $items->insert(new TestItem('B', 95, 100, 1, 1, Rotation::Never));
+        $items->insert(new TestItem('C', 50, 50, 50, 1, Rotation::BestFit), 8);
+
+        $greedy = (new VolumePacker($box, $items))->pack();
+        self::assertSame(999500, $greedy->getUsedVolume());
+        self::assertSame(500, $greedy->getUnusedVolume());
+        self::assertSame(100.0, $greedy->getVolumeUtilisation());
+
+        $best = (new VolumePacker($box, $items))->packBestSubset();
+        self::assertSame(1000000, $best->getUsedVolume());
+        self::assertSame(0, $best->getUnusedVolume());
+    }
 }
