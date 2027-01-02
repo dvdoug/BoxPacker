@@ -111,7 +111,7 @@ jobs:
     - name: Behat
       run: |
         if [ "${{ matrix.php-version }}" = "8.4" ] && [ "${{ matrix.dependencies }}" = "highest" ]; then
-          php -dmemory_limit=-1 vendor/behat/behat/bin/behat --strict;
+          php -dmemory_limit=-1 vendor/behat/behat/bin/behat --strict --xdebug;
         else
           php -dmemory_limit=-1 vendor/behat/behat/bin/behat --strict --no-coverage;
         fi;
