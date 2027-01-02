@@ -168,7 +168,7 @@ class VolumePacker implements LoggerAwareInterface
                 $bestUsedVolume = $packedBox->getUsedVolume();
             }
 
-            if ($packedBox->items->count() === $items->count()) {
+            if ($packedBox->items->count() === $items->count() || $best->getUnusedVolume() === 0) {
                 break;
             }
 
