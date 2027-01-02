@@ -7,6 +7,8 @@
  */
 declare(strict_types=1);
 
+use Behat\Step\Then;
+use Behat\Step\When;
 use DVDoug\BoxPacker\ItemList;
 use DVDoug\BoxPacker\Packer;
 use PHPUnit\Framework\Assert;
@@ -18,9 +20,7 @@ class InfalliblePackerContext extends PackerContext
 {
     protected ItemList $unpackedItemList;
 
-    /**
-     * @When I do an infallible packing
-     */
+    #[When('I do an infallible packing')]
     public function iDoAnInfalliblePacking(): void
     {
         $packer = new Packer();
@@ -31,9 +31,7 @@ class InfalliblePackerContext extends PackerContext
         $this->unpackedItemList = $packer->getUnpackedItems();
     }
 
-    /**
-     * @Then /^the unpacked item list should have (\d+) items of type "([^"]+)"$/
-     */
+    #[Then('/^the unpacked item list should have (\d+) items of type "([^"]+)"$/')]
     public function theUnpackedItemListShouldHaveItems(
         $qty,
         $itemType

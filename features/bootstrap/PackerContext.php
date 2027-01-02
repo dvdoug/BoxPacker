@@ -8,6 +8,10 @@
 declare(strict_types=1);
 
 use Behat\Behat\Context\Context;
+use Behat\Step\Given;
+use Behat\Step\Then;
+use Behat\Step\When;
+use Behat\Transformation\Transform;
 use DVDoug\BoxPacker\Box;
 use DVDoug\BoxPacker\BoxList;
 use DVDoug\BoxPacker\ItemList;
@@ -50,9 +54,7 @@ class PackerContext implements Context
         $this->itemList = new ItemList();
     }
 
-    /**
-     * @Given /^there is a box "([^"]+)", which has external dimensions (\d+)mm w × (\d+)mm l × (\d+)mm d × (\d+)g and internal dimensions (\d+)mm w × (\d+)mm l × (\d+)mm d and has a max weight of (\d+)g$/
-     */
+    #[Given('/^there is a box "([^"]+)", which has external dimensions (\d+)mm w × (\d+)mm l × (\d+)mm d × (\d+)g and internal dimensions (\d+)mm w × (\d+)mm l × (\d+)mm d and has a max weight of (\d+)g$/')]
     public function thereIsABox(
         $boxType,
         $outerWidth,
@@ -68,9 +70,7 @@ class PackerContext implements Context
         $this->boxList->insert($box);
     }
 
-    /**
-     * @Given /^the box "([^"]+)", which has external dimensions (\d+)mm w × (\d+)mm l × (\d+)mm d × (\d+)g and internal dimensions (\d+)mm w × (\d+)mm l × (\d+)mm d and has a max weight of (\d+)g$/
-     */
+    #[Given('/^the box "([^"]+)", which has external dimensions (\d+)mm w × (\d+)mm l × (\d+)mm d × (\d+)g and internal dimensions (\d+)mm w × (\d+)mm l × (\d+)mm d and has a max weight of (\d+)g$/')]
     public function theBox(
         $boxType,
         $outerWidth,
@@ -86,9 +86,7 @@ class PackerContext implements Context
         $this->box = $box;
     }
 
-    /**
-     * @When /^I add (\d+) x "([^"]+)" with dimensions (\d+)mm w × (\d+)mm l × (\d+)mm d × (\d+)g$/
-     */
+    #[When('/^I add (\d+) x "([^"]+)" with dimensions (\d+)mm w × (\d+)mm l × (\d+)mm d × (\d+)g$/')]
     public function thereIsAnItem(
         $qty,
         $itemName,
@@ -101,9 +99,7 @@ class PackerContext implements Context
         $this->itemList->insert($item, $qty);
     }
 
-    /**
-     * @When /^I add (\d+) x keep flat "([^"]+)" with dimensions (\d+)mm w × (\d+)mm l × (\d+)mm d × (\d+)g$/
-     */
+    #[When('/^I add (\d+) x keep flat "([^"]+)" with dimensions (\d+)mm w × (\d+)mm l × (\d+)mm d × (\d+)g$/')]
     public function thereIsAKeepFlatItem(
         $qty,
         $itemName,
@@ -116,9 +112,7 @@ class PackerContext implements Context
         $this->itemList->insert($item, $qty);
     }
 
-    /**
-     * @When I do a packing
-     */
+    #[When('I do a packing')]
     public function iDoAPacking(): void
     {
         $packer = new Packer();
@@ -127,18 +121,14 @@ class PackerContext implements Context
         $this->packedBoxList = $packer->pack();
     }
 
-    /**
-     * @When I do a volume-only packing
-     */
+    #[When('I do a volume-only packing')]
     public function iDoAVolumePacking(): void
     {
         $packer = new VolumePacker($this->box, $this->itemList);
         $this->packedBox = $packer->pack();
     }
 
-    /**
-     * @Then /^I should have (\d+) boxes of type "([^"]+)"$/
-     */
+    #[Then('/^I should have (\d+) boxes of type "([^"]+)"$/')]
     public function thereExistsBoxes(
         $qty,
         $boxType
@@ -154,9 +144,7 @@ class PackerContext implements Context
         Assert::assertEquals($qty, $foundBoxes);
     }
 
-    /**
-     * @Then /^the packed box should have (\d+) items of type "([^"]+)"$/
-     */
+    #[Then('/^the packed box should have (\d+) items of type "([^"]+)"$/')]
     public function thePackedBoxShouldHaveItems(
         $qty,
         $itemType
@@ -172,9 +160,7 @@ class PackerContext implements Context
         Assert::assertEquals($qty, $foundItems);
     }
 
-    /**
-     * @Transform /^(\d+)$/
-     */
+    #[Transform('/^(\d+)$/')]
     public function castStringToNumber($string)
     {
         return (int) $string;
